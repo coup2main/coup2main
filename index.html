@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coup2Main</title>
+<meta name="theme-color" content="#0e1f4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coup2Main">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--navy:#0e1f4d;--y:#ffc928;--blue:#2a52b8;--bg:#fff;--soft:#f1f4fb;--ink:#0e1f4d;--line:#d5dced;color-scheme:light}
+[data-theme=dark]{--bg:#09112a;--soft:#121c3d;--ink:#eef2ff;--line:#2b396a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,#e8efff 0%,#ffffff 45%,#fff6d6 100%) fixed;min-height:100vh;padding-bottom:env(safe-area-inset-bottom,0px)}
+[data-theme=dark] body{background:linear-gradient(160deg,#050a1c 0%,#0e1f4d 100%) fixed}
+header{background:linear-gradient(120deg,#0e1f4d 0%,#1d3a86 60%,#2a52b8 100%);color:#fff;padding:10px 14px;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 6px 22px rgba(14,31,77,.28)}
+.logo-lien{text-decoration:none;margin-right:auto;flex:none;white-space:nowrap}
+.logo-lien b{font-size:1.15rem;background:linear-gradient(90deg,#fff,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+header a{color:#fff;font-weight:600;text-decoration:none;font-size:.9rem}
+main{max-width:980px;margin:auto;padding:16px}
+main a{color:var(--blue);font-weight:600}
+[data-theme=dark] main a{color:#ffe27a}
+.card{background:linear-gradient(145deg,var(--bg) 0%,var(--soft) 100%);border-radius:18px;box-shadow:0 10px 28px rgba(14,31,77,.10);padding:20px;margin:12px 0;position:relative;overflow:hidden;overflow-wrap:anywhere}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#0e1f4d,#2a52b8,#ffc928)}
+.verre{background:rgba(255,255,255,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7)}
+[data-theme=dark] .verre{background:rgba(18,28,61,.72);border-color:rgba(255,255,255,.08)}
+button{background:linear-gradient(135deg,#ffe066 0%,#ffb300 100%);color:var(--navy);border:0;border-radius:12px;padding:9px 14px;font:600 .95rem system-ui,sans-serif;cursor:pointer;margin:3px 4px 3px 0;box-shadow:0 6px 16px rgba(255,179,0,.35);transition:transform .15s}
+button:hover{transform:translateY(-1px)}
+button:active{transform:scale(.97)}
+button.s{background:linear-gradient(135deg,#ffffff,#e8efff);box-shadow:0 4px 12px rgba(14,31,77,.10)}
+button.d{background:linear-gradient(135deg,#ff6b6b,#e5484d);color:#fff}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;margin:4px 0 10px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(255,201,40,.55);border-color:#ffc928}
+label{font-weight:600;font-size:.92rem;display:block}
+h1,h2,h3{line-height:1.2}
+section h2,.titre{background:linear-gradient(90deg,#0e1f4d,#2a52b8);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:26px}
+[data-theme=dark] section h2{background:linear-gradient(90deg,#ffffff,#ffe27a);-webkit-background-clip:text;background-clip:text}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.icones{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.ico{text-align:center}
+.rond{width:72px;height:72px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,#0e1f4d,#2a52b8);box-shadow:0 8px 18px rgba(42,82,184,.35),inset 0 2px 0 rgba(255,255,255,.25)}
+.etapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0e1f4d;background:linear-gradient(135deg,#ffe066,#ffb300);box-shadow:0 6px 14px rgba(255,179,0,.4);margin-bottom:8px}
+.tag{background:linear-gradient(90deg,#ffc928,#ffe27a);color:var(--navy);border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.chipok{display:inline-block;background:linear-gradient(90deg,#c9f7d8,#8fe3ad);color:#0b5d2a;border-radius:99px;padding:4px 12px;margin:3px;font-weight:700}
+.msg{background:linear-gradient(90deg,#eef3ff,#ffffff);border-left:3px solid #2a52b8;border-radius:10px;padding:6px 10px;margin:5px 0}
+.ok{color:#1a7f37;font-weight:600}
+.warn{background:linear-gradient(90deg,#fff3cd,#ffe9a8);border-left:4px solid #ffc928;color:#222;padding:8px 10px;border-radius:10px;font-size:.92rem}
+.hero{background:linear-gradient(135deg,#0e1f4d 0%,#1d3a86 55%,#2a52b8 100%);color:#fff;border-radius:26px;padding:56px 22px 60px;text-align:center;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(14,31,77,.35);margin-top:8px}
+.hero h1{color:#fff;font-size:2.5rem;margin:10px 0 6px}
+.hero>*{position:relative;z-index:1}
+.blob{position:absolute;border-radius:50%;filter:blur(38px);opacity:.6;pointer-events:none;animation:flotte 10s ease-in-out infinite}
+@keyframes flotte{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-22px) scale(1.08)}}
+.apparait{animation:apparait .7s ease both}
+@keyframes apparait{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:6px 14px;font-size:.9rem}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.cta button{font-size:1rem;padding:12px 22px}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
+.espace{text-align:center;padding:26px 18px}
+.espace .rond{width:90px;height:90px;font-size:2.6rem}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+.check li{margin:6px 0;list-style:none}
+.check li::before{content:"✔ ";color:#1a7f37;font-weight:800}
+details{background:linear-gradient(145deg,var(--bg),var(--soft));border-radius:14px;padding:12px 16px;margin:8px 0;box-shadow:0 4px 14px rgba(14,31,77,.08)}
+summary{cursor:pointer;font-weight:700}
+.bandeau{background:linear-gradient(135deg,#0e1f4d,#2a52b8 60%,#5b8dff);color:#fff;border-radius:22px;padding:22px;position:relative;overflow:hidden;margin-bottom:10px}
+.bandeau h2{color:#fff;background:none;-webkit-text-fill-color:#fff;margin:0 0 4px}
+#carte{height:300px;border-radius:18px;margin:12px 0;box-shadow:0 10px 28px rgba(14,31,77,.15)}
+.photo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #ffc928}
+footer{background:linear-gradient(120deg,#0e1f4d 0%,#1d3a86 100%);color:#fff;border-radius:26px 26px 0 0;margin-top:34px;padding:18px;font-size:.9rem}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(90deg,#ffc928,#ffb300);color:var(--navy);padding:12px;border-radius:10px;font-weight:600;z-index:9;box-shadow:0 10px 26px rgba(255,179,0,.45)}
+</style></head>
+<body>
+<header>
+  <a href="#" class="logo-lien" title="Accueil"><b>C2M Coup2Main</b></a>
+  <nav id="nav" style="display:flex;gap:12px;flex-wrap:wrap"></nav>
+  <button class="s" id="theme" title="Mode sombre / clair">🌓</button>
+  <button class="s" id="logout" data-click="deconnexion" hidden>Déconnexion</button>
+</header>
+<main id="app">Chargement…</main>
+<footer>
+  <div><button type="button" class="inst" data-os="ios">🍎 iPhone / iPad</button> <button type="button" class="inst" data-os="android">🤖 Android</button> <button type="button" class="inst" data-os="pc">💻 PC</button></div>
+  <p id="how" role="status"></p>
+  <p>Ensemble, on s’entraide ! Plateforme encadrée : aucune adresse ni numéro n’est publié.</p>
+</footer>
+<div id="toast" hidden></div>
+
+<script>
+// ===== CONFIGURATION =====
+const URL_SB = 'https://foxvfcksljxzzrdzettv.supabase.co';
+const KEY_SB = 'sb_publishable_kvxFeclzmnAAy7w7u5AsNw_c4WUjFhO';
+// Espace responsable : adresse non affichée sur le site, à garder pour vous
+const ADMIN_HASH = '#gestion-c2m-7f3k9q';
+// Contact affiché aux clients et aux jeunes (à compléter)
+const CONTACT_RESP = 'Responsable Coup2Main : e-mail et téléphone à compléter ici.';
+const SERVICES = [
+  { nom: 'Livraison', tarif: 2 },
+  { nom: 'Courses', tarif: 5 },
+  { nom: 'Corvée', tarif: null },
+  { nom: 'Autre demande', tarif: null }
+];
+const CRENEAUX = ['Mercredi après-midi', 'Samedi matin', 'Samedi après-midi', 'Dimanche après-midi', 'Vacances scolaires'];
+const STATUT = { en_attente: 'En attente', proposee: 'Proposée au jeune', attribuee: 'Attribuée', en_cours: 'En cours', a_valider: 'À valider par le client', terminee: 'Terminée', annulee: 'Annulée', refusee: 'Refusée' };
+const CENTRE = [48.7047, 2.3167];
+const COMMISSION = 0.2;
+
+const sb = supabase.createClient(URL_SB, KEY_SB);
+let me = null, prof = null, realtime = false, Q = [], filtre = '';
+
+// ===== OUTILS =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const chk = r => { if (r.error) throw r.error; return r; };
+const LIST = () => Q.length ? Q.map(q => q.nom) : ['Aucun quartier défini'];
+const opts = (arr, sel = '') => arr.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+const optsServices = () => SERVICES.map(s => `<option>${esc(s.nom)}</option>`).join('');
+const tarifTexte = t => t === null || t === undefined ? 'sur devis' : t + ' €';
+const stat = (t, n) => `<div class="card verre"><small>${t}</small><h2 style="margin:4px 0;background:none;-webkit-text-fill-color:initial;color:var(--navy)">${n}</h2></div>`;
+const B = (click, data, label, cls = '') => `<button class="${cls}" data-click="${click}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${label}</button>`;
+const chat = d => `<h4>Messages</h4><div data-msgs="${d.id}"></div><form data-act="msg" data-id="${d.id}"><textarea name="contenu" maxlength="1000" required placeholder="Message, suivi par l’équipe"></textarea><button>Envoyer</button></form>`;
+const galerie = d => `<h4>Photos de la mission</h4><div data-photos="${d.id}"><p>Chargement…</p></div>`;
+const avisForm = d => `<form data-act="avis" data-id="${d.id}"><label>Notez la mission<select name="note">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${n} ★</option>`).join('')}</select></label><label>Commentaire<textarea name="commentaire" maxlength="500"></textarea></label><button>Donner mon avis</button></form>`;
+const age = d => d ? Math.floor((Date.now() - new Date(d)) / 31557600000) : 0;
+function haversine(a, b) {
+  const R = 6371, t = x => x * Math.PI / 180;
+  const dLat = t(b[0] - a[0]), dLng = t(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function distance(nomA, nomB) {
+  const a = Q.find(q => q.nom === nomA), b = Q.find(q => q.nom === nomB);
+  return a && b ? haversine([a.lat, a.lng], [b.lat, b.lng]) : null;
+}
+function toast(t) { const o = $('#toast'); o.textContent = t; o.hidden = false; clearTimeout(o._t); o._t = setTimeout(() => o.hidden = true, 4000); }
+async function log(action, cible) {
+  if (prof?.role === 'admin') await sb.from('journal').insert({ admin_id: me.id, action, cible: String(cible ?? '') });
+}
+async function chargerMessages() {
+  for (const el of document.querySelectorAll('[data-msgs]')) {
+    const { data } = await sb.from('messages').select('contenu,auteur_id,created_at').eq('demande_id', el.dataset.msgs).order('created_at');
+    el.innerHTML = (data || []).map(m => `<div class="msg">${m.auteur_id === me.id ? '<b>Vous</b>' : '<b>Équipe</b>'} : ${esc(m.contenu)}</div>`).join('') || '<p>Aucun message.</p>';
+  }
+}
+async function chargerPhotos() {
+  for (const el of document.querySelectorAll('[data-photos]')) {
+    const { data } = await sb.from('photos_mission').select('chemin').eq('demande_id', el.dataset.photos);
+    const urls = await Promise.all((data || []).map(p => sb.storage.from('missions').createSignedUrl(p.chemin, 3600)));
+    const imgs = urls.map(u => u.data?.signedUrl).filter(Boolean).map(u => `<img src="${u}" alt="Photo de mission" style="width:110px;height:110px;object-fit:cover;border-radius:12px;margin:4px">`).join('');
+    el.innerHTML = imgs || '<p>Aucune photo pour le moment.</p>';
+  }
+}
+async function photoUrl(chemin) {
+  if (!chemin) return '';
+  const { data } = await sb.storage.from('avatars').createSignedUrl(chemin, 3600);
+  return data?.signedUrl || '';
+}
+async function chargerQuartiers() {
+  const { data } = await sb.from('quartiers').select('*').order('nom');
+  Q = data || [];
+}
+function initCarte() {
+  const el = document.getElementById('carte');
+  if (!el || !window.L) return;
+  const m = L.map('carte').setView(CENTRE, 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m);
+  Q.forEach(q => L.marker([q.lat, q.lng]).addTo(m).bindPopup(esc(q.nom)));
+}
+
+// ===== ACCUEIL (public) =====
+function vueAccueil() {
+  $('#nav').innerHTML = '<a href="#client">Espace client</a><a href="#jeune">Espace jeune</a>';
+  const etapes = [['1', '📝', 'Vous demandez', 'Décrivez votre besoin, le jour et le créneau.'], ['2', '✅', 'Un adulte vérifie', 'Le responsable valide la demande et met en relation.'], ['3', '🤝', 'On s’entraide', 'Un jeune encadré intervient, puis vous validez la mission et notez-la.']];
+  const valeurs = [['📍', 'Proximité', 'Des voisins, à Chilly-Mazarin.'], ['🤝', 'Solidarité', 'Chacun peut aider ou être aidé.'], ['🛡️', 'Confiance', 'Rien ne se fait sans un adulte responsable.']];
+  $('#app').innerHTML = `
+  <section class="hero apparait">
+    <div class="blob" style="width:220px;height:220px;background:#ffc928;left:-60px;top:-60px"></div>
+    <div class="blob" style="width:260px;height:260px;background:#5b8dff;right:-80px;bottom:-90px;animation-delay:-4s"></div>
+    <div style="font-size:3.6rem">🤝</div>
+    <h1>Besoin d’un coup de main ?</h1>
+    <p style="font-size:1.15rem;opacity:.93;max-width:560px;margin:auto">Des personnes près de chez vous sont prêtes à vous aider. Simple, encadré, local.</p>
+    <div class="chips"><span class="chip">🛡️ Sécurisé</span><span class="chip">📍 100% local</span><span class="chip">🤝 Solidaire</span></div>
+  </section>
+
+  <section class="deux">
+    <div class="card verre espace apparait"><div class="rond">🙋</div><h2 style="margin-top:0">Je suis cliente ou client</h2>
+      <p>Demandez une livraison, des courses ou une corvée.</p>
+      <button data-click="aller" data-h="#client">Se connecter</button>
+      <button class="s" data-click="aller" data-h="#inscription">Créer mon compte</button></div>
+    <div class="card verre espace apparait"><div class="rond">🌱</div><h2 style="margin-top:0">Je suis jeune</h2>
+      <p>Proposez vos disponibilités et aidez près de chez vous.</p>
+      <button data-click="aller" data-h="#jeune">Se connecter</button>
+      <button class="s" data-click="aller" data-h="#inscription-jeune">Créer mon compte</button></div>
+  </section>
+
+  <section><h2>Nos tarifs</h2><div class="card verre"><table>
+    <tr><th>Service</th><th>Tarif indicatif</th></tr>
+    <tr><td>Livraison</td><td>2 €</td></tr>
+    <tr><td>Courses</td><td>5 €</td></tr>
+    <tr><td>Corvée ou autre demande</td><td>Sur devis</td></tr>
+  </table><p class="warn">Le paiement en ligne n’est pas encore activé.</p></div></section>
+
+  <section><h2>Comment ça marche</h2><div class="etapes">
+    ${etapes.map(([n, i, t, d]) => `<div class="card verre apparait"><div class="num">${n}</div><div style="font-size:1.8rem">${i}</div><h3>${t}</h3><p>${d}</p></div>`).join('')}
+  </div></section>
+
+  <section><h2>Nos valeurs</h2><div class="icones">
+    ${valeurs.map(([i, t, d]) => `<div class="card verre ico apparait"><div class="rond">${i}</div><h3>${t}</h3><p>${d}</p></div>`).join('')}
+  </div></section>
+
+  <section><h2>Nos quartiers</h2><div id="carte"></div></section>
+
+  <section><h2>Télécharger l’application</h2>
+    <div class="card verre"><p>Ajoutez Coup2Main à votre écran d’accueil pour l’ouvrir comme une application. Touchez les boutons en bas de la page.</p></div></section>
+
+  <section><h2>Sécurité</h2><div class="card verre"><ul class="check" style="padding:0;margin:0">
+    <li>Aucune intervention sans validation d’un adulte responsable</li>
+    <li>Autorisation parentale vérifiée pour chaque jeune</li>
+    <li>Aucune adresse ni numéro personnel publié</li>
+    <li>Messagerie supervisée, historique des actions conservé</li></ul></div></section>
+
+  <section><h2>Questions fréquentes</h2>
+    <details><summary>Qui peut demander de l’aide ?</summary><p>Toute personne de Chilly-Mazarin, après avoir créé un compte client.</p></details>
+    <details><summary>Les jeunes peuvent-ils s’inscrire seuls ?</summary><p>Ils créent une candidature. Le responsable vérifie le dossier avant toute mission.</p></details>
+    <details><summary>Comment noter une mission ?</summary><p>Après la mission, le client valide la fin de la corvée, puis laisse un avis.</p></details></section>
+
+  <div class="bandeau" style="margin-top:26px"><h2>Ensemble, on s’entraide !</h2><p>${esc(CONTACT_RESP)}</p></div>`;
+}
+
+// ===== CONNEXION / INSCRIPTION =====
+function vueConnexion(portail) {
+  const titre = { client: 'Espace client', jeune: 'Espace jeune', admin: 'Espace responsable' }[portail];
+  const note = portail === 'admin' ? '<p class="warn">Accès réservé au responsable.</p>' : '';
+  const lien = portail === 'client' ? '<p><a href="#inscription">Créer mon compte client</a></p>' : portail === 'jeune' ? '<p><a href="#inscription-jeune">Créer ma candidature jeune</a></p>' : '';
+  $('#nav').innerHTML = '';
+  $('#app').innerHTML = `<div class="card verre" style="max-width:460px;margin:auto"><h2>${titre}</h2>${note}
+    <form data-act="connexion" data-id="${portail}">
+      <label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Mot de passe<input name="pwd" type="password" required autocomplete="current-password"></label>
+      <button>Se connecter</button>
+    </form>
+    ${lien}
+    <button class="s" data-click="reset">Mot de passe oublié</button>
+    <p><a href="#">← Accueil</a></p></div>`;
+}
+function vueAuth(type) {
+  $('#nav').innerHTML = '';
+  const jeune = type === 'jeune';
+  $('#app').innerHTML = `<div class="card verre" style="max-width:460px;margin:auto">
+    <h2>${jeune ? 'Créer ma candidature jeune' : 'Créer mon compte client'}</h2>
+    <p class="warn">${jeune
+      ? 'Après inscription, envoyez votre dossier : coordonnées et autorisation parentale. Le responsable valide ensuite votre compte.'
+      : 'Inscription libre : confirmez votre adresse e-mail, puis connectez-vous.'}</p>
+    <form data-act="signup" data-id="${type}">
+      <label>Prénom<input name="nom" required></label>
+      <label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Mot de passe (8 caractères minimum)<input name="pwd" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button>${jeune ? 'Créer ma candidature' : 'Créer mon compte'}</button>
+    </form>
+    <p><a href="#${jeune ? 'jeune' : 'client'}">J’ai déjà un compte</a> · <a href="#">← Accueil</a></p></div>`;
+}
+function bloque(msg) {
+  $('#nav').innerHTML = '';
+  $('#app').innerHTML = `<div class="card warn">${esc(msg)}</div>`;
+}
+
+// ===== ESPACE CLIENT =====
+async function cAccueil() {
+  const [{ data: D }, { data: dispo }] = await Promise.all([
+    sb.from('demandes').select('statut').eq('client_id', me.id),
+    sb.rpc('jeunes_disponibles')
+  ]);
+  const L = D || [];
+  const c = s => L.filter(x => x.statut === s).length;
+  const dispos = (dispo || []).map(x => `<span class="chipok">${esc(x.quartier)} : ${x.nombre} disponible${x.nombre > 1 ? 's' : ''}</span>`).join('') || '<p>Aucun jeune disponible pour le moment.</p>';
+  return `<div class="bandeau apparait"><div style="font-size:2.4rem">🤝</div><h2>Bonjour ${esc(prof.nom)}</h2><p>Votre espace d’entraide à Chilly-Mazarin.</p></div>
+    <div class="grid">${stat('En attente', c('en_attente'))}${stat('En cours', c('proposee') + c('attribuee') + c('en_cours'))}${stat('À valider', c('a_valider'))}${stat('Terminées', c('terminee'))}</div>
+    <h2>Jeunes disponibles maintenant</h2><div class="card verre">${dispos}<p><small>Les noms et positions ne sont pas affichés pour protéger les jeunes.</small></p></div>
+    <p><a href="#nouvelle"><button>+ Nouvelle demande</button></a></p>`;
+}
+async function cDemandes() {
+  const { data } = await sb.from('demandes').select('*').eq('client_id', me.id).order('created_at', { ascending: false });
+  const L = data || [];
+  if (!L.length) return '<h2>Mes demandes</h2><p>Aucune demande pour l’instant.</p><a href="#nouvelle">Faire une demande</a>';
+  return '<h2>Mes demandes</h2>' + L.map(d => `<div class="card verre">
+    <h3>${esc(d.service)} <span class="tag">${STATUT[d.statut]}</span></h3>
+    <p>${esc(d.jour)} · ${esc(d.creneau)} · ${esc(d.quartier)} · Tarif : ${tarifTexte(d.tarif)}</p>
+    <p>${esc(d.description)}</p>
+    ${['en_attente', 'attribuee'].includes(d.statut) ? B('statut', { id: d.id, v: 'annulee' }, 'Annuler la demande', 's') : ''}
+    ${d.statut === 'a_valider' ? '<p class="warn">Le jeune a terminé. Vérifiez les photos, puis validez si la mission est bien faite.</p>' + B('valider', { id: d.id }, 'Valider la fin de la mission') : ''}
+    ${['a_valider', 'terminee'].includes(d.statut) ? galerie(d) : ''}
+    ${d.statut === 'terminee' ? avisForm(d) : ''}
+    ${!['en_attente', 'refusee', 'annulee'].includes(d.statut) ? chat(d) : ''}
+  </div>`).join('');
+}
+function cNouvelle() {
+  return `<h2>Nouvelle demande</h2><div class="card verre"><form data-act="demande">
+    <label>Type de demande<select name="service">${optsServices()}</select></label>
+    <label>Ce qu’il faut faire<textarea name="description" required maxlength="500"></textarea></label>
+    <label>Jour souhaité<input type="date" name="jour" required min="${new Date().toISOString().slice(0, 10)}"></label>
+    <label>Créneau<select name="creneau">${opts(CRENEAUX)}</select></label>
+    <label>Quartier<select name="quartier">${opts(LIST())}</select></label>
+    <h3>Vos coordonnées</h3>
+    <p class="warn">Elles sont visibles uniquement par le responsable, jamais par le jeune.</p>
+    <label>Adresse précise<input name="adresse" required></label>
+    <label>Votre téléphone<input name="telephone" type="tel" required></label>
+    <label>Infos utiles (étage, digicode, animal…)<textarea name="infos" maxlength="300"></textarea></label>
+    <p>Tarif indicatif : Livraison 2 €, Courses 5 €. Corvée ou autre : sur devis.</p>
+    <button>Envoyer ma demande</button></form></div>`;
+}
+function cProfil() {
+  return `<h2>Mon compte</h2><div class="card verre"><form data-act="profil">
+    <label>Prénom<input name="nom" value="${esc(prof.nom)}"></label>
+    <label>Téléphone<input name="telephone" type="tel" value="${esc(prof.telephone || '')}"></label>
+    <label>Quartier<select name="quartier">${opts(LIST(), prof.quartier || '')}</select></label>
+    <button>Enregistrer</button></form></div>`;
+}
+async function cContact() {
+  return `<h2>Contacter l’équipe</h2><div class="card verre"><p>${esc(CONTACT_RESP)}</p><form data-act="contact">
+    <label>Votre message<textarea name="motif" required maxlength="500"></textarea></label>
+    <p class="warn">N’écrivez ni numéro de téléphone ni adresse dans ce message.</p>
+    <button>Envoyer</button></form></div>`;
+}
+
+// ===== ESPACE JEUNE =====
+async function jMissions() {
+  const { data } = await sb.from('demandes').select('*').eq('jeune_id', me.id).order('jour');
+  const toutes = data || [];
+  const a = age(prof.date_naissance);
+  const L = toutes.filter(d => a >= (d.age_min || 0) && (!filtre || d.quartier === filtre));
+  const terminees = toutes.filter(d => d.statut === 'terminee');
+  const heures = terminees.reduce((s, d) => s + Number(d.duree_heures || 0), 0);
+  const liste = L.map(d => `<div class="card verre">
+    <h3>${esc(d.service)} <span class="tag">${STATUT[d.statut]}</span></h3>
+    <p>${esc(d.jour)} · ${esc(d.creneau)} · ${esc(d.quartier)} · Tarif : ${tarifTexte(d.tarif)}</p>
+    <p>${esc(d.description)}</p>
+    ${d.statut === 'proposee' ? B('statut', { id: d.id, v: 'attribuee' }, 'Accepter la mission') + B('statut', { id: d.id, v: 'refusee' }, 'Refuser', 's') : ''}
+    ${d.statut === 'attribuee' ? B('statut', { id: d.id, v: 'en_cours' }, 'Commencer la mission') : ''}
+    ${d.statut === 'en_cours' ? `<form data-act="finir" data-id="${d.id}">
+      <label>Fin de la corvée : ajoutez vos photos<input type="file" name="photos" accept="image/*" multiple required></label>
+      <button>Terminer et envoyer au client</button></form>` : ''}
+    ${d.statut === 'a_valider' ? '<p class="warn">Mission terminée. En attente de la validation du client.</p>' : ''}
+    ${['a_valider', 'terminee'].includes(d.statut) ? galerie(d) : ''}
+    ${['attribuee', 'en_cours', 'a_valider', 'terminee'].includes(d.statut) ? chat(d) : ''}
+    <form data-act="signal" data-id="${d.id}"><label>Signaler un problème<input name="motif" required maxlength="300"></label><button class="s">Envoyer le signalement</button></form>
+  </div>`).join('') || '<p>Aucune mission pour l’instant.</p>';
+  return `<h2>Mes missions</h2>${filtreHTML()}
+    <div class="grid"><div class="card verre"><small>Missions terminées</small><h2 style="margin:4px 0">${terminees.length}</h2></div>
+    <div class="card verre"><small>Heures effectuées</small><h2 style="margin:4px 0">${heures.toFixed(1)} h</h2></div></div>
+    <div class="card verre"><h3>Tarifs</h3><p>Livraison : 2 € · Courses : 5 € · Corvée ou autre : sur devis</p></div>
+    ${liste}`;
+}
+async function jEnLigne() {
+  const { data: p } = await sb.from('presence').select('*').eq('jeune_id', me.id).maybeSingle();
+  const actif = p && new Date(p.expire_at) > new Date();
+  return `<h2>Ma disponibilité</h2><div class="card verre">
+    ${actif
+      ? `<p class="ok">Vous êtes EN LIGNE dans ${esc(p.quartier)} jusqu’à ${new Date(p.expire_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}. Le responsable peut vous proposer des missions.</p>${B('quitter', {}, 'Je ne suis plus en ligne', 'd')}`
+      : `<p>Vous êtes HORS LIGNE : vous n’êtes pas localisé et vous ne recevez pas de mission.</p>
+         <form data-act="presence"><label>Mon quartier<select name="quartier">${opts(LIST(), prof.quartier || '')}</select></label>
+         <button>Je suis en ligne (4 h)</button></form>`}
+    <p class="warn">Seul votre quartier est enregistré, jamais votre position exacte. Le statut s’arrête tout seul après 4 heures.</p></div>`;
+}
+async function jDispos() {
+  const { data: ds } = await sb.from('disponibilites').select('*').eq('jeune_id', me.id);
+  const creneaux = (ds || []).map(x => `<p>${esc(x.creneau)} : ${x.valide ? '<span class="ok">validé</span>' : 'en attente de validation'}</p>`).join('') || '<p>Aucun créneau.</p>';
+  return `<h2>Mes créneaux</h2><div class="card verre">${creneaux}
+    <form data-act="dispo"><label>Proposer un créneau<select name="creneau">${opts(CRENEAUX)}</select></label><button>Proposer</button></form></div>`;
+}
+async function jProfil() {
+  const url = await photoUrl(prof.avatar_url);
+  return `<h2>Mon profil</h2><div class="card verre" style="text-align:center">
+    ${url ? `<img class="photo" src="${url}" alt="Photo de profil">` : '<div class="rond" style="margin:auto">🙂</div>'}
+    <form data-act="profil" style="text-align:left;margin-top:12px">
+      <label>Prénom<input name="nom" value="${esc(prof.nom)}"></label>
+      <label>Téléphone (visible seulement par le responsable)<input name="telephone" type="tel" value="${esc(prof.telephone || '')}"></label>
+      <label>Adresse (visible seulement par le responsable)<input name="adresse" value="${esc(prof.adresse || '')}"></label>
+      <label>Mon quartier<select name="quartier">${opts(LIST(), prof.quartier || '')}</select></label>
+      <label>Présentation (sans adresse ni numéro)<textarea name="presentation" maxlength="500">${esc(prof.presentation || '')}</textarea></label>
+      <label>Photo de profil<input type="file" name="photo" accept="image/*"></label>
+      <button>Enregistrer</button></form></div>`;
+}
+function vueDossier() {
+  return photoUrl(prof.avatar_url).then(url => `<h2>Ma candidature</h2>
+  <div class="card verre"><p>${prof.dossier_envoye ? '<span class="ok">Dossier envoyé.</span> ' : ''}Le responsable vérifie votre dossier avant d’activer votre compte. Vos documents sont privés.</p>
+    ${url ? `<img class="photo" src="${url}" alt="Photo">` : ''}</div>
+  <div class="card verre"><form data-act="dossier">
+    <label>Prénom<input name="nom" value="${esc(prof.nom)}" required></label>
+    <label>Date de naissance<input type="date" name="date_naissance" value="${esc(prof.date_naissance || '')}" required></label>
+    <label>Téléphone (visible seulement par le responsable)<input name="telephone" value="${esc(prof.telephone || '')}" required></label>
+    <label>Adresse (visible seulement par le responsable)<input name="adresse" value="${esc(prof.adresse || '')}" required></label>
+    <label>Nom du parent ou représentant légal<input name="parent_nom" value="${esc(prof.parent_nom || '')}" required></label>
+    <label>Contact du parent<input name="parent_contact" value="${esc(prof.parent_contact || '')}" required></label>
+    <label>Quartier<select name="quartier">${opts(LIST(), prof.quartier || '')}</select></label>
+    <label>Présentation<textarea name="presentation" maxlength="500">${esc(prof.presentation || '')}</textarea></label>
+    <label>Photo de profil<input type="file" name="photo" accept="image/*" required></label>
+    <label>Autorisation parentale signée (photo ou PDF)<input type="file" name="autorisation" accept="image/*,application/pdf" required></label>
+    <p class="warn">Ne joignez aucune pièce d’identité.</p>
+    <button>Envoyer mon dossier</button></form></div>`);
+}
+
+// ===== ESPACE RESPONSABLE (lien caché) =====
+async function aTableau() {
+  const [{ data: d }, { data: j }, { data: p }] = await Promise.all([
+    sb.from('demandes').select('statut'),
+    sb.from('profiles').select('role,valide,autorisation_parentale'),
+    sb.from('presence').select('quartier,expire_at')
+  ]);
+  const D = d || [], J = j || [], P = p || [];
+  const cnt = s => D.filter(x => x.statut === s).length;
+  return `<h2>Tableau de bord</h2><div class="grid">
+    ${stat('En attente', cnt('en_attente'))}${stat('Proposées', cnt('proposee'))}${stat('En cours', cnt('en_cours'))}${stat('À valider', cnt('a_valider'))}${stat('Terminées', cnt('terminee'))}
+    ${stat('Jeunes validés', J.filter(x => x.role === 'jeune' && x.valide && x.autorisation_parentale).length)}
+    ${stat('Candidatures', J.filter(x => x.role === 'candidat').length)}
+    ${stat('Jeunes en ligne', P.filter(x => new Date(x.expire_at) > new Date()).length)}</div>
+    <p class="warn">Les paiements ne sont pas activés : ils attendent un cadre juridique validé.</p>`;
+}
+async function aDemandes() {
+  const [{ data: L }, { data: jeunes }, { data: profils }, { data: coords }] = await Promise.all([
+    sb.from('demandes').select('*').order('created_at', { ascending: false }),
+    sb.from('profiles').select('id,nom,quartier,date_naissance').eq('role', 'jeune').eq('valide', true).eq('autorisation_parentale', true).eq('actif', true),
+    sb.from('profiles').select('id,nom,telephone'),
+    sb.from('coordonnees').select('*')
+  ]);
+  const J = jeunes || [];
+  const pr = id => (profils || []).find(c => c.id === id) || {};
+  const co = id => (coords || []).find(c => c.demande_id === id) || {};
+  const liste = (L || []).filter(d => !filtre || d.quartier === filtre).map(d => {
+    const classes = J.map(x => ({ x, km: distance(d.quartier, x.quartier) })).sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
+    const choix = classes.map(({ x, km }) => `<option value="${x.id}">${esc(x.nom)} · ${x.quartier ? esc(x.quartier) : 'quartier ?'}${km !== null ? ' · ' + km.toFixed(1) + ' km' : ''} · ${age(x.date_naissance)} ans</option>`).join('') || '<option value="">Aucun jeune validé</option>';
+    const c = co(d.id), cl = pr(d.client_id);
+    return `<div class="card verre">
+    <h3>${esc(d.service)} <span class="tag">${STATUT[d.statut]}</span></h3>
+    <p><b>Client</b> : ${esc(cl.nom || '—')} · Tél : ${esc(cl.telephone || c.telephone || '—')}</p>
+    <p><b>Adresse</b> : ${esc(c.adresse || '—')} ${c.infos ? '· Infos : ' + esc(c.infos) : ''}</p>
+    <p>${esc(d.jour)} · ${esc(d.creneau)} · ${esc(d.quartier)} · ${esc(d.description)}</p>
+    ${d.statut === 'en_attente' ? `<form data-act="attribuer" data-id="${d.id}">
+      <label>Jeune le plus proche en premier<select name="jeune">${choix}</select></label>
+      <label>Tarif (€)<input type="number" name="tarif" step="0.5" min="0" value="${d.tarif ?? ''}"></label>
+      <label>Âge minimum<input type="number" name="age_min" min="0" max="25" value="0"></label>
+      <button>Proposer au jeune</button></form>` + B('statut', { id: d.id, v: 'refusee' }, 'Refuser', 's') : ''}
+    ${['attribuee', 'en_cours', 'a_valider'].includes(d.statut) ? B('statut', { id: d.id, v: 'terminee' }, 'Forcer terminée') + B('statut', { id: d.id, v: 'annulee' }, 'Annuler', 's') : ''}
+    ${d.statut === 'terminee' ? `<form data-act="duree" data-id="${d.id}"><label>Durée (heures)<input type="number" name="h" step="0.25" min="0" value="${d.duree_heures || ''}"></label><button class="s">Enregistrer la durée</button></form>` : ''}
+    ${d.statut !== 'en_attente' ? galerie(d) : ''}
+    ${d.statut !== 'en_attente' && d.statut !== 'refusee' ? chat(d) : ''}
+  </div>`;
+  }).join('') || '<p>Aucune demande.</p>';
+  return `<h2>Demandes</h2>${filtreHTML()}${liste}`;
+}
+const filtreHTML = () => `<label>Filtrer par quartier<select id="filtre"><option value="">Tous les quartiers</option>${opts(LIST(), filtre)}</select></label>`;
+async function aComptes() {
+  const [{ data: P }, { data: ds }] = await Promise.all([
+    sb.from('profiles').select('*').order('created_at'),
+    sb.from('disponibilites').select('*,profiles(nom)').eq('valide', false)
+  ]);
+  const comptes = (P || []).map(x => `<div class="card verre">
+    <h3>${esc(x.nom || 'Sans nom')} <span class="tag">${x.role}</span></h3>
+    <p>${x.actif ? 'Actif' : 'Suspendu'} · ${x.valide ? 'Validé' : 'Non validé'} · Autorisation parentale : ${x.autorisation_parentale ? 'oui' : 'non'}${x.role === 'jeune' ? ' · Quartier : ' + esc(x.quartier || '—') : ''}</p>
+    ${x.role === 'candidat' ? `<p>Tél. : ${esc(x.telephone || '—')} · Adresse : ${esc(x.adresse || '—')} · Parent : ${esc(x.parent_nom || '—')} (${esc(x.parent_contact || '—')}) · Dossier : ${x.dossier_envoye ? 'envoyé' : 'incomplet'}</p>
+    ${B('voirDoc', { b: 'avatars', p: `${x.id}/photo.jpg` }, 'Voir la photo', 's')}
+    ${x.autorisation_path ? B('voirDoc', { b: 'dossiers', p: x.autorisation_path }, 'Voir l’autorisation parentale', 's') : '<p class="warn">Autorisation parentale non reçue.</p>'}
+    ${B('accepter', { id: x.id }, 'Accepter comme jeune')}
+    <p class="warn">Cochez l’autorisation parentale seulement après l’avoir vérifiée.</p>` : ''}
+    ${B('maj', { id: x.id, f: 'actif', v: String(!x.actif) }, x.actif ? 'Suspendre' : 'Réactiver', 's')}
+    ${B('maj', { id: x.id, f: 'valide', v: String(!x.valide) }, x.valide ? 'Retirer la validation' : 'Valider le compte', 's')}
+    ${B('maj', { id: x.id, f: 'autorisation_parentale', v: String(!x.autorisation_parentale) }, x.autorisation_parentale ? 'Retirer l’autorisation' : 'Autorisation parentale reçue', 's')}
+    ${x.role === 'client' ? B('maj', { id: x.id, f: 'role', v: 'jeune' }, 'Passer en jeune', 's') : ''}
+    ${x.role === 'jeune' ? B('maj', { id: x.id, f: 'role', v: 'client' }, 'Repasser en client', 's') : ''}
+  </div>`).join('');
+  const dispos = (ds || []).map(x => `<div class="card verre"><p>${esc(x.profiles?.nom)} : ${esc(x.creneau)}</p>${B('dispo', { id: x.id }, 'Valider ce créneau')}</div>`).join('') || '<p>Aucune.</p>';
+  return `<h2>Comptes</h2>${comptes}<h2>Créneaux à valider</h2>${dispos}`;
+}
+async function aQuartiers() {
+  const liste = Q.map(q => `<div class="card verre"><h3>${esc(q.nom)}</h3><p>${q.lat}, ${q.lng}</p>${B('supprQuartier', { nom: q.nom }, 'Supprimer', 's')}</div>`).join('') || '<p>Aucun quartier.</p>';
+  return `<h2>Quartiers</h2><p class="warn">Coordonnées approximatives du centre du quartier, jamais d’adresse.</p>
+    <div class="card verre"><form data-act="quartier">
+      <label>Nom du quartier<input name="nom" required></label>
+      <label>Latitude<input name="lat" type="number" step="0.0001" required></label>
+      <label>Longitude<input name="lng" type="number" step="0.0001" required></label>
+      <button>Ajouter</button></form></div>${liste}`;
+}
+async function aSignal() {
+  const { data } = await sb.from('signalements').select('*').order('created_at', { ascending: false });
+  const liste = (data || []).map(s => `<div class="card verre"><p>${esc(s.motif)}</p><p><small>${new Date(s.created_at).toLocaleString('fr-FR')} · ${s.traite ? '<span class="ok">Traité</span>' : 'À traiter'}</small></p>${s.traite ? '' : B('traite', { id: s.id }, 'Marquer traité')}</div>`).join('');
+  return '<h2>Signalements et contacts</h2>' + (liste || '<p>Aucun.</p>');
+}
+async function aAvis() {
+  const { data } = await sb.from('avis').select('*').order('created_at', { ascending: false });
+  const L = data || [];
+  const moy = L.length ? (L.reduce((s, a) => s + a.note, 0) / L.length).toFixed(1) : '—';
+  const liste = L.map(a => `<div class="card verre"><p>${'★'.repeat(a.note)} ${esc(a.commentaire || '')}</p></div>`).join('') || '<p>Aucun avis.</p>';
+  return `<h2>Avis</h2><div class="card verre"><small>Note moyenne</small><h2 style="margin:4px 0">${moy} / 5</h2></div>${liste}`;
+}
+async function aJournal() {
+  const { data } = await sb.from('journal').select('*').order('created_at', { ascending: false }).limit(100);
+  const liste = (data || []).map(j => `<div class="msg">${new Date(j.created_at).toLocaleString('fr-FR')} : ${esc(j.action)} ${esc(j.cible)}</div>`).join('');
+  return '<h2>Journal des actions</h2>' + (liste || '<p>Rien pour le moment.</p>');
+}
+
+async function jCalendrier() {
+  const { data } = await sb.from('demandes').select('*').eq('jeune_id', me.id)
+    .in('statut', ['proposee', 'attribuee', 'en_cours', 'a_valider', 'terminee']).order('jour');
+  const par = {};
+  (data || []).forEach(d => (par[d.jour] ??= []).push(d));
+  const jours = Object.keys(par).sort();
+  return '<h2>Calendrier</h2>' + (jours.map(j => `<div class="card verre"><h3>${new Date(j).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>${par[j].map(d => `<p>${esc(d.creneau)} · ${esc(d.service)} · ${esc(d.quartier)} (${STATUT[d.statut]})</p>`).join('')}</div>`).join('') || '<p>Aucune mission planifiée.</p>');
+}
+async function jGains() {
+  const { data } = await sb.from('demandes').select('*').eq('jeune_id', me.id).eq('statut', 'terminee');
+  const L = data || [];
+  const brut = L.reduce((s, d) => s + Number(d.tarif || 0), 0);
+  const commission = brut * COMMISSION;
+  const net = brut - commission;
+  const reste = L.filter(d => !d.commission_payee).reduce((s, d) => s + Number(d.tarif || 0) * COMMISSION, 0);
+  return `<h2>Mes gains</h2><div class="grid">
+    ${stat('Total des missions', brut.toFixed(2) + ' €')}
+    ${stat('Vous gardez (80 %)', net.toFixed(2) + ' €')}
+    ${stat('Commission (20 %)', commission.toFixed(2) + ' €')}
+    ${stat('Commission restant à payer', reste.toFixed(2) + ' €')}</div>
+    <p class="warn">Ce tableau est un suivi. Aucun paiement n’est fait sur le site. Les règles de rémunération des mineurs doivent être validées par la structure et l’inspection du travail avant tout paiement.</p>`;
+}
+async function aFinances() {
+  const [{ data: L }, { data: P }] = await Promise.all([
+    sb.from('demandes').select('*').eq('statut', 'terminee').order('jour', { ascending: false }),
+    sb.from('profiles').select('id,nom')
+  ]);
+  const T = L || [];
+  const nom = id => esc((P || []).find(p => p.id === id)?.nom || '—');
+  const brut = T.reduce((s, d) => s + Number(d.tarif || 0), 0);
+  const commission = brut * COMMISSION;
+  const payee = T.filter(d => d.commission_payee).reduce((s, d) => s + Number(d.tarif || 0) * COMMISSION, 0);
+  const lignes = T.map(d => `<div class="card verre">
+    <p><b>${nom(d.jeune_id)}</b> · ${esc(d.service)} · ${esc(d.jour)} · Tarif ${tarifTexte(d.tarif)} · Commission ${(Number(d.tarif || 0) * COMMISSION).toFixed(2)} €</p>
+    ${d.commission_payee ? '<span class="ok">Commission payée</span>' : B('payee', { id: d.id }, 'Marquer la commission payée')}
+  </div>`).join('') || '<p>Aucune mission terminée.</p>';
+  return `<h2>Finances</h2><div class="grid">
+    ${stat('Total des missions', brut.toFixed(2) + ' €')}
+    ${stat('Commission totale (20 %)', commission.toFixed(2) + ' €')}
+    ${stat('Commission déjà payée', payee.toFixed(2) + ' €')}
+    ${stat('Reste à percevoir', (commission - payee).toFixed(2) + ' €')}</div>
+    <p class="warn">Suivi uniquement : les paiements se font hors du site.</p>${lignes}`;
+}
+
+// ===== VUES PAR RÔLE =====
+const VUE = {
+  client: { accueil: ['Accueil', cAccueil], demandes: ['Mes demandes', cDemandes], nouvelle: ['Nouvelle demande', cNouvelle], contact: ['Contact', cContact], profil: ['Mon compte', cProfil] },
+  jeune: { missions: ['Mes missions', jMissions], calendrier: ['Calendrier', jCalendrier], gains: ['Mes gains', jGains], enligne: ['Disponibilité', jEnLigne], dispos: ['Créneaux', jDispos], profil: ['Mon profil', jProfil], contact: ['Contact', cContact] },
+  admin: { tableau: ['Tableau de bord', aTableau], demandes: ['Demandes', aDemandes], comptes: ['Comptes', aComptes], quartiers: ['Quartiers', aQuartiers], signalements: ['Signalements', aSignal], avis: ['Avis', aAvis], finances: ['Finances', aFinances], journal: ['Journal', aJournal] }
+};
+
+// ===== ACTIONS (formulaires) =====
+const ACTIONS = {
+  async connexion(portail, fd) {
+    const { data: auth, error } = await sb.auth.signInWithPassword({ email: fd.email, password: fd.pwd });
+    if (error) throw error;
+    const { data: p } = await sb.from('profiles').select('role').eq('id', auth.user.id).maybeSingle();
+    const attendu = portail === 'admin' ? 'admin' : portail === 'jeune' ? 'jeune' : 'client';
+    if (!p || (p.role !== attendu && !(portail === 'jeune' && p.role === 'candidat'))) {
+      await sb.auth.signOut();
+      throw new Error(p
+        ? 'Ce compte n’est pas celui de cet espace. Utilisez le bon espace.'
+        : 'Profil introuvable. Contactez le responsable.');
+    }
+    if (portail === 'admin') sessionStorage.setItem('c2m_admin_ok', auth.user.id);
+    route();
+  },
+  async signup(type, fd) {
+    chk(await sb.auth.signUp({ email: fd.email, password: fd.pwd, options: { data: { nom: fd.nom, type: type === 'jeune' ? 'jeune' : 'client' } } }));
+    toast('Vérifiez votre e-mail pour confirmer le compte.');
+  },
+  async demande(_, fd) {
+    const s = SERVICES.find(x => x.nom === fd.service);
+    const { data, error } = await sb.from('demandes').insert({ client_id: me.id, service: fd.service, description: fd.description, jour: fd.jour, creneau: fd.creneau, quartier: fd.quartier, statut: 'en_attente', tarif: s?.tarif ?? null }).select('id').single();
+    if (error) throw error;
+    chk(await sb.from('coordonnees').insert({ demande_id: data.id, adresse: fd.adresse, telephone: fd.telephone, infos: fd.infos || null }));
+    toast('Demande envoyée. Le responsable va la traiter.');
+    location.hash = '#demandes';
+  },
+  async msg(id, fd, form) {
+    chk(await sb.from('messages').insert({ demande_id: Number(id), auteur_id: me.id, contenu: fd.contenu }));
+    form.reset();
+    await chargerMessages();
+  },
+  async avis(id, fd) {
+    chk(await sb.from('avis').insert({ demande_id: Number(id), client_id: me.id, note: Number(fd.note), commentaire: fd.commentaire || null }));
+    toast('Merci pour votre avis !');
+    route();
+  },
+  async finir(id, fd, form) {
+    const files = [...form.querySelector('[name=photos]').files];
+    if (!files.length) throw new Error('Ajoutez au moins une photo.');
+    for (const [i, f] of files.entries()) {
+      const chemin = `${id}/${Date.now()}-${i}`;
+      chk(await sb.storage.from('missions').upload(chemin, f, { contentType: f.type }));
+      chk(await sb.from('photos_mission').insert({ demande_id: Number(id), chemin }));
+    }
+    chk(await sb.from('demandes').update({ statut: 'a_valider' }).eq('id', id));
+    toast('Mission terminée. Le client doit la valider.');
+    route();
+  },
+  async profil(_, fd) {
+    const upd = { nom: fd.nom || prof.nom, telephone: fd.telephone || null, quartier: fd.quartier || null };
+    if (fd.presentation !== undefined) upd.presentation = fd.presentation;
+    if (fd.adresse !== undefined) upd.adresse = fd.adresse || null;
+    chk(await sb.from('profiles').update(upd).eq('id', me.id));
+    if (fd.photo && fd.photo.size) {
+      chk(await sb.storage.from('avatars').upload(`${me.id}/photo.jpg`, fd.photo, { upsert: true, contentType: fd.photo.type }));
+      chk(await sb.from('profiles').update({ avatar_url: `${me.id}/photo.jpg` }).eq('id', me.id));
+    }
+    toast('Enregistré.');
+    route();
+  },
+  async dossier(_, fd) {
+    const upd = { nom: fd.nom, date_naissance: fd.date_naissance, telephone: fd.telephone, adresse: fd.adresse, parent_nom: fd.parent_nom, parent_contact: fd.parent_contact, quartier: fd.quartier, presentation: fd.presentation, dossier_envoye: true };
+    if (fd.photo?.size) {
+      chk(await sb.storage.from('avatars').upload(`${me.id}/photo.jpg`, fd.photo, { upsert: true, contentType: fd.photo.type }));
+      upd.avatar_url = `${me.id}/photo.jpg`;
+    }
+    if (fd.autorisation?.size) {
+      const chemin = `${me.id}/autorisation-${Date.now()}`;
+      chk(await sb.storage.from('dossiers').upload(chemin, fd.autorisation, { upsert: true, contentType: fd.autorisation.type }));
+      upd.autorisation_path = chemin;
+    }
+    chk(await sb.from('profiles').update(upd).eq('id', me.id));
+    toast('Dossier envoyé. Le responsable va le vérifier.');
+    route();
+  },
+  async dispo(_, fd) {
+    chk(await sb.from('disponibilites').insert({ jeune_id: me.id, creneau: fd.creneau }));
+    toast('Créneau envoyé pour validation.');
+    route();
+  },
+  async presence(_, fd) {
+    chk(await sb.from('presence').upsert({ jeune_id: me.id, quartier: fd.quartier, expire_at: new Date(Date.now() + 4 * 3600e3).toISOString() }, { onConflict: 'jeune_id' }));
+    toast('Vous êtes en ligne pour 4 heures.');
+    route();
+  },
+  async signal(id, fd) {
+    chk(await sb.from('signalements').insert({ auteur_id: me.id, demande_id: id ? Number(id) : null, motif: fd.motif }));
+    toast('Signalement envoyé à l’équipe.');
+  },
+  async contact(_, fd, form) {
+    chk(await sb.from('signalements').insert({ auteur_id: me.id, demande_id: null, motif: '[Contact] ' + fd.motif }));
+    toast('Message envoyé à l’équipe.');
+    form.reset();
+  },
+  async attribuer(id, fd) {
+    chk(await sb.from('demandes').update({ jeune_id: fd.jeune, statut: 'proposee', age_min: Number(fd.age_min) || 0, tarif: fd.tarif !== '' ? Number(fd.tarif) : null }).eq('id', id));
+    await log('mission proposée à un jeune', id);
+    route();
+  },
+  async duree(id, fd) {
+    chk(await sb.from('demandes').update({ duree_heures: Number(fd.h) || 0 }).eq('id', id));
+    await log('durée saisie', id);
+    route();
+  },
+  async quartier(_, fd) {
+    chk(await sb.from('quartiers').insert({ nom: fd.nom, lat: Number(fd.lat), lng: Number(fd.lng) }));
+    await log('quartier ajouté', fd.nom);
+    await chargerQuartiers();
+    route();
+  }
+};
+
+// ===== CLICS (boutons) =====
+const CLICKS = {
+  async statut(ds) {
+    chk(await sb.from('demandes').update({ statut: ds.v }).eq('id', ds.id));
+    await log('statut ' + ds.v, ds.id);
+    route();
+  },
+  async valider(ds) {
+    chk(await sb.from('demandes').update({ statut: 'terminee' }).eq('id', ds.id));
+    toast('Mission validée. Vous pouvez laisser un avis.');
+    route();
+  },
+  async maj(ds) {
+    const val = ds.v === 'true' ? true : ds.v === 'false' ? false : ds.v;
+    chk(await sb.from('profiles').update({ [ds.f]: val }).eq('id', ds.id));
+    await log(ds.f + ' = ' + val, ds.id);
+    route();
+  },
+  async accepter(ds) {
+    chk(await sb.from('profiles').update({ role: 'jeune', valide: true }).eq('id', ds.id));
+    await log('candidature acceptée', ds.id);
+    route();
+  },
+  async voirDoc(ds) {
+    const { data, error } = await sb.storage.from(ds.b).createSignedUrl(ds.p, 300);
+    if (error) throw error;
+    window.open(data.signedUrl, '_blank');
+  },
+  async dispo(ds) {
+    chk(await sb.from('disponibilites').update({ valide: true }).eq('id', ds.id));
+    await log('créneau validé', ds.id);
+    route();
+  },
+  async traite(ds) {
+    chk(await sb.from('signalements').update({ traite: true }).eq('id', ds.id));
+    route();
+  },
+  async supprQuartier(ds) {
+    if (!confirm('Supprimer le quartier ' + ds.nom + ' ?')) return;
+    chk(await sb.from('quartiers').delete().eq('nom', ds.nom));
+    await log('quartier supprimé', ds.nom);
+    await chargerQuartiers();
+    route();
+  },
+  async quitter() {
+    chk(await sb.from('presence').delete().eq('jeune_id', me.id));
+    route();
+  },
+  async reset() {
+    const email = prompt('Votre adresse e-mail :');
+    if (!email) return;
+    chk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] }));
+    toast('Si l’adresse existe, un e-mail de réinitialisation a été envoyé.');
+  },
+  async payee(ds) {
+    chk(await sb.from('demandes').update({ commission_payee: true }).eq('id', ds.id));
+    await log('commission marquée payée', ds.id);
+    route();
+  },
+  aller(ds) {
+    if (ds.h) location.hash = ds.h;
+    else document.getElementById(ds.v)?.scrollIntoView({ behavior: 'smooth' });
+  },
+  async deconnexion() {
+    await sb.auth.signOut();
+    sessionStorage.removeItem('c2m_admin_ok');
+    location.hash = '';
+    route();
+  }
+};
+
+// ===== ROUTEUR =====
+async function route() {
+  const { data: { session } } = await sb.auth.getSession();
+  me = session?.user ?? null;
+  $('#logout').hidden = !me;
+  await chargerQuartiers();
+
+  if (!me) {
+    const h = location.hash;
+    if (h.startsWith(ADMIN_HASH)) return vueConnexion('admin');
+    if (h === '#inscription') return vueAuth('client');
+    if (h === '#inscription-jeune') return vueAuth('jeune');
+    if (h === '#client' || h === '#jeune') return vueConnexion(h.slice(1));
+    vueAccueil();
+    initCarte();
+    return;
+  }
+
+  const { data } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
+  prof = data;
+  if (!prof) return bloque('Profil introuvable. Contactez le responsable.');
+  if (!prof.actif) return bloque('Votre accès est suspendu. Contactez le responsable.');
+
+  if (prof.role === 'admin' && sessionStorage.getItem('c2m_admin_ok') !== me.id) {
+    await sb.auth.signOut();
+    return vueConnexion('admin');
+  }
+  if (prof.role === 'candidat') {
+    $('#nav').innerHTML = '';
+    $('#app').innerHTML = await vueDossier();
+    return;
+  }
+  if (prof.role === 'jeune' && !(prof.valide && prof.autorisation_parentale)) {
+    return bloque('Votre candidature attend la validation du responsable et l’autorisation parentale.');
+  }
+
+  const vues = VUE[prof.role];
+  const base = prof.role === 'admin' ? ADMIN_HASH + '/' : '#';
+  const brut = location.hash.slice(1);
+  let cle = brut.includes('/') ? brut.split('/').pop() : brut;
+  if (!vues[cle]) cle = Object.keys(vues)[0];
+  $('#nav').innerHTML = Object.entries(vues).map(([k, [label]]) => `<a href="${base}${k}" style="${k === cle ? 'text-decoration:underline' : ''}">${label}</a>`).join('');
+  $('#app').innerHTML = '<p>Chargement…</p>';
+  $('#app').innerHTML = await vues[cle][1]();
+  await chargerMessages();
+  await chargerPhotos();
+  if (!realtime) {
+    realtime = true;
+    sb.channel('c2m')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'demandes' }, () => { toast('Mise à jour d’une demande'); route(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { toast('Nouveau message'); chargerMessages(); })
+      .subscribe();
+  }
+}
+
+// ===== ÉVÉNEMENTS =====
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (!f.dataset.act) return;
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(f));
+  try {
+    if (f.dataset.act === 'connexion') await ACTIONS.connexion(f.dataset.id, fd);
+    else if (f.dataset.act === 'signup') await ACTIONS.signup(f.dataset.id, fd);
+    else await ACTIONS[f.dataset.act](f.dataset.id, fd, f);
+  } catch (err) { toast('Erreur : ' + (err.message || err)); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-click]');
+  if (!b) return;
+  try { await CLICKS[b.dataset.click]({ ...b.dataset }); }
+  catch (err) { toast('Erreur : ' + (err.message || err)); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'filtre') { filtre = e.target.value; route(); }
+});
+window.addEventListener('hashchange', route);
+
+// Thème clair / sombre
+if (localStorage.getItem('c2m-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+$('#theme').onclick = () => {
+  const sombre = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = sombre ? 'dark' : '';
+  localStorage.setItem('c2m-theme', sombre ? 'dark' : 'clair');
+};
+
+// Installation
+let dp = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; });
+document.querySelectorAll('.inst').forEach(b => b.onclick = async () => {
+  const os = b.dataset.os, ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (dp && os !== 'ios') { dp.prompt(); await dp.userChoice; dp = null; return; }
+  $('#how').textContent = os === 'ios'
+    ? 'iPhone ou iPad : touchez Partager, puis « Sur l’écran d’accueil », puis « Ajouter ».'
+    : os === 'android'
+      ? (ios ? 'Ouvrez ce site sur un téléphone Android avec Chrome.' : 'Dans Chrome : menu ⋮, puis « Installer l’application ».')
+      : 'Sur ordinateur, avec Chrome ou Edge : icône d’installation dans la barre d’adresse.';
+});
+
+route();
+</script>
+</body></html>
